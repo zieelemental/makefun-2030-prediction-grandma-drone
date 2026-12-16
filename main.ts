@@ -1,16 +1,29 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+// One-liner entry: the future, as Grandma will judge it.
+// Emits a single prediction line to entry.txt in the output folder.
 
-const line =
-  "By 2030, a drone will deliver Grandma's groceries in five minutes, and she'll tip it in cookies and ask why it never calls.";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
-if (line.length === 0 || line.length > 160) {
-  throw new Error(`Entry line is ${line.length} characters, outside the 1-160 limit.`);
+// The punchline in two halves: five-minute logistics, then the guilt trip.
+const opening = "By 2030, a drone will deliver Grandma's groceries in five minutes, ";
+const closing = "and she'll tip it in cookies and ask why it never calls.";
+const prediction = opening + closing;
+
+// Sanity checks before anything touches disk: length cap + no line breaks.
+const tooLong = prediction.length > 160;
+const empty = prediction.length < 1;
+const multiline = /[\r\n]/.test(prediction);
+
+if (empty || tooLong) {
+  throw new Error("prediction must be between 1 and 160 characters, got " + prediction.length);
 }
-if (line.includes("\n") || line.includes("\r")) {
-  throw new Error("Entry line must be a single line.");
+if (multiline) {
+  throw new Error("prediction must stay on one line");
 }
 
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
-mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, "entry.txt"), line + "\n", "utf8");
+// Resolve where the grader expects the file, creating it if needed.
+const destination = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+fs.mkdirSync(destination, { recursive: true });
+
+const targetFile = path.join(destination, "entry.txt");
+fs.writeFileSync(targetFile, prediction + "\n", { encoding: "utf8" });
